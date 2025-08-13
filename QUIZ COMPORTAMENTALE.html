@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Quiz comportamentale Don Lorenzo Milani Turbigo</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #003366; /* blu scuola */
+    color: #FFD700; /* giallo titoli */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+.quiz-container {
+    background: rgba(255,255,255,0.1);
+    padding: 25px 30px;
+    border-radius: 15px;
+    max-width: 650px;
+    width: 90%;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    text-align: center;
+    transition: opacity 0.5s ease;
+}
+h1 { margin-bottom: 20px; }
+.question { font-size: 1.2em; margin-bottom: 15px; }
+.answers { display: flex; flex-direction: column; gap: 10px; }
+button {
+    padding: 12px; border: none; border-radius: 8px;
+    font-size: 1em; cursor: pointer; font-weight: bold;
+    background-color: #FF0000; color: white; transition: all 0.3s ease;
+}
+button:hover { transform: scale(1.05); background-color: #cc0000; }
+.correct { background-color: #28a745 !important; color: white !important; }
+.wrong { background-color: #dc3545 !important; color: white !important; }
+.feedback { margin-top: 15px; font-weight: bold; min-height: 30px; }
+.score-container { display: none; text-align: center; margin-top: 20px; }
+.progress-bar { background-color: rgba(255,255,255,0.2); border-radius: 10px; overflow: hidden; margin-top: 20px; height: 25px; }
+.progress-fill { background-color: #FFD700; height: 100%; width: 0; transition: width 1.5s ease; }
+.counter { margin-bottom: 10px; font-weight: bold; }
+.fade { opacity: 0; transition: opacity 0.5s ease; }
+</style>
+</head>
+<body>
+
+<div class="quiz-container" id="quizContainer">
+    <h1>Quiz comportamentale Don Lorenzo Milani Turbigo</h1>
+    <div id="quiz">
+        <div class="counter" id="counter"></div>
+        <div class="question" id="question"></div>
+        <div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback"></div>
+    </div>
+    <div id="result" class="score-container">
+        <h2 id="scoreText"></h2>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <p id="finalMessage"></p>
+    </div>
+</div>
+
+<audio id="correctSound">
+    <source src="https://freesound.org/data/previews/320/320655_5260875-lq.mp3" type="audio/mpeg">
+</audio>
+<audio id="wrongSound">
+    <source src="https://freesound.org/data/previews/156/156110_2531173-lq.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const correctAudio = document.getElementById("correctSound");
+    const wrongAudio = document.getElementById("wrongSound");
+
+    const questions = [
+        {q:"Come devono essere trattati i collaboratori scolastici?", options:["Con rispetto","Con indifferenza","Come inferiori","Ignorandoli"], answer:0},
+        {q:"Chi è responsabile di garantire un ambiente sereno?", options:["Solo la preside","Tutto il personale","Solo i professori","Solo i collaboratori"], answer:1},
+        {q:"Come si deve comunicare con un collaboratore scolastico?", options:["Con cortesia","Con urla","Senza salutarlo","Ignorandolo"], answer:0},
+        {q:"Se un collaboratore scolastico chiede aiuto, cosa fai?", options:["Aiuto subito","Dico che non è compito mio","Ignoro","Rimando"], answer:0},
+        {q:"Il rispetto reciproco è importante?", options:["Sì","No","Solo a volte","Solo se obbligatorio"], answer:0},
+        {q:"Come si deve parlare in riunione?", options:["In modo educato","Gridando","Interrompendo","Ignorando"], answer:0},
+        {q:"La DSGA deve rispettare i collaboratori scolastici?", options:["Sì, come tutti","No","Solo alcuni","Dipende"], answer:0},
+        {q:"Cosa fare se vedi un collega mancare di rispetto?", options:["Intervenire","Ignorare","Ridicolizzare","Approvare"], answer:0},
+        {q:"Chi deve mantenere l’armonia a scuola?", options:["Tutti","Solo la preside","Solo i bidelli","Solo i professori"], answer:0},
+        {q:"Come si ringrazia un collaboratore scolastico?", options:["Dicendo grazie","Ignorando","Con sarcasmo","Non si ringrazia"], answer:0},
+        {q:"Se un collaboratore segnala un problema?", options:["Ascolto e cerco soluzioni","Ignoro","Rimprovero","Rido"], answer:0},
+        {q:"I collaboratori scolastici devono essere inclusi nelle decisioni?", options:["Sì, se riguarda il loro lavoro","Mai","Solo raramente","Solo se insistono"], answer:0},
+        {q:"Come gestire un conflitto?", options:["Dialogo e rispetto","Ignorarlo","Alzare la voce","Punire"], answer:0},
+        {q:"Chi deve rispettare le regole?", options:["Tutti","Solo gli studenti","Solo i professori","Solo i collaboratori"], answer:0},
+        {q:"Come si favorisce la collaborazione?", options:["Aiutandosi a vicenda","Competendo","Ignorando","Dividendo"], answer:0},
+        {q:"Come comportarsi davanti a un problema?", options:["Agire insieme","Lasciar perdere","Scaricare colpe","Nascondere"], answer:0},
+        {q:"La preside deve dare il buon esempio?", options:["Sì","No","Solo a volte","Non è necessario"], answer:0},
+        {q:"Un clima sereno migliora il lavoro?", options:["Sì","No","Indifferente","Solo per alcuni"], answer:0},
+        {q:"Come valorizzare i collaboratori?", options:["Riconoscendo il loro lavoro","Ignorandoli","Criticandoli","Escludendoli"], answer:0},
+        {q:"Se un collaboratore ha un’idea?", options:["Ascoltarla e valutarla","Ignorarla","Deriderla","Sminuirla"], answer:0}
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const quizDiv = document.getElementById("quiz");
+        quizDiv.classList.add("fade");
+        setTimeout(() => {
+            document.getElementById("feedback").textContent = "";
+            const q = questions[currentQuestion];
+            document.getElementById("counter").textContent = `Domanda ${currentQuestion + 1} / ${questions.length}`;
+            document.getElementById("question").textContent = q.q;
+            const answersDiv = document.getElementById("answers");
+            answersDiv.innerHTML = "";
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement("button");
+                btn.textContent = opt;
+                btn.addEventListener("click", () => checkAnswer(index, btn));
+                answersDiv.appendChild(btn);
+            });
+            quizDiv.classList.remove("fade");
+        }, 300);
+    }
+
+    function checkAnswer(selected, btn) {
+        const correctIndex = questions[currentQuestion].answer;
+        const buttons = document.querySelectorAll("#answers button");
+        buttons.forEach(b => b.disabled = true);
+        if (selected === correctIndex) {
+            btn.classList.add("correct");
+            document.getElementById("feedback").textContent = "Complimenti, puoi fare parte di noi";
+            correctAudio.play();
+            score++;
+        } else {
+            btn.classList.add("wrong");
+            document.getElementById("feedback").textContent = "Rifaccia il quiz per rimanere aggiornato, collaborare nel migliore dei modi e avere sempre la giusta armonia";
+            buttons[correctIndex].classList.add("correct");
+            wrongAudio.play();
+        }
+        setTimeout(() => {
+            currentQuestion++;
+            if (currentQuestion < questions.length) loadQuestion();
+            else showResult();
+        }, 1500);
+    }
+
+    function showResult() {
+        document.getElementById("quiz").style.display = "none";
+        document.getElementById("result").style.display = "block";
+        const percent = Math.round((score / questions.length) * 100);
+        document.getElementById("scoreText").textContent = `Hai totalizzato ${score} su ${questions.length} (${percent}%)`;
+        let message = "";
+        if (percent === 100) message = "Ottimo! Sei un esempio da seguire!";
+        else if (percent >= 70) message = "Buono! Ma puoi ancora migliorare.";
+        else message = "Rifai il quiz per migliorarti.";
+        document.getElementById("finalMessage").textContent = message;
+        setTimeout(() => {
+            document.getElementById("progressFill").style.width = percent + "%";
+        }, 200);
+    }
+
+    loadQuestion();
+});
+</script>
+
+</body>
+</html>
